@@ -1766,7 +1766,415 @@ Antes de dar por terminada la práctica debemos comprobar:
 - [ ] HTTPS responde correctamente.
 - [ ] La carpeta privada sigue protegida mediante HTTPS.
 
-# 14. CONCLUSIÓN
+# 14. ¿CÓMO LO COMPROBAMOS?
+
+En este apartado tenemos los comandos y pruebas que debemos realizar para verificar que cada parte de la práctica funciona correctamente.
+
+Importante:
+- Los comandos de administración se ejecutan en Ubuntu Server, desde la conexión SSH iniciada en Linux Mint.
+- Las pruebas de navegación y resolución de nombres se realizan desde Linux Mint.
+
+## 14.1. Comprobar que Apache2 está instalado y funcionando
+
+**Dónde:** Ubuntu Server (terminal SSH).
+
+Comando 1:
+
+```bash
+apache2 -v
+```
+
+¿Qué hace?
+
+Muestra la versión de Apache2 instalada en el servidor.
+
+Comando 2:
+
+```bash
+sudo systemctl is-active apache2
+```
+
+¿Qué hace?
+
+Comprueba si el servicio Apache2 está funcionando.
+
+Resultado esperado:
+
+```text
+active
+```
+
+## 14.2. Comprobar la página predeterminada de Apache
+
+**Dónde:** navegador de Linux Mint.
+
+Abrimos:
+
+```text
+http://192.168.0.35
+```
+
+¿Qué comprobamos?
+
+Que el servidor responde a las peticiones HTTP y muestra la página predeterminada de Apache2 Ubuntu.
+
+Importante: esta comprobación se realiza antes de desactivar el sitio predeterminado `000-default.conf`.
+
+## 14.3. Comprobar que existen los directorios principales
+
+**Dónde:** Ubuntu Server.
+
+Comando:
+
+```bash
+ls -ld /etc/apache2/apache2.conf /etc/apache2/sites-available /etc/apache2/sites-enabled /etc/apache2/mods-available /etc/apache2/mods-enabled /var/www/html /var/log/apache2
+```
+
+¿Qué hace?
+
+Comprueba que existen los archivos y directorios principales utilizados por Apache.
+
+Resultado esperado:
+
+Aparecen las rutas con sus permisos y propietarios, sin errores de archivo o directorio inexistente.
+
+## 14.4. Comprobar que la configuración devuelve Syntax OK
+
+**Dónde:** Ubuntu Server.
+
+Comando:
+
+```bash
+sudo apachectl configtest
+```
+
+¿Qué hace?
+
+Comprueba que los archivos de configuración de Apache no contienen errores de sintaxis.
+
+Resultado esperado:
+
+```text
+Syntax OK
+```
+
+## 14.5. Comprobar que funciona el primer VirtualHost
+
+**Dónde:** Ubuntu Server.
+
+Comando:
+
+```bash
+curl -H "Host: sitio1.local" http://localhost
+```
+
+¿Qué hace?
+
+Envía una petición HTTP indicando que queremos acceder al primer sitio virtual.
+
+Resultado esperado:
+
+```html
+<h1>sitio1.local</h1>
+```
+
+## 14.6. Comprobar que funciona el segundo VirtualHost
+
+**Dónde:** Ubuntu Server.
+
+Comando:
+
+```bash
+curl -H "Host: sitio2.local" http://localhost
+```
+
+¿Qué hace?
+
+Envía una petición HTTP indicando que queremos acceder al segundo sitio virtual.
+
+Resultado esperado:
+
+```html
+<h1>sitio2.local</h1>
+```
+
+## 14.7. Comprobar que Linux Mint reconoce los dos nombres
+
+**Dónde:** Linux Mint (terminal local).
+
+Comando 1:
+
+```bash
+getent hosts sitio1.local
+```
+
+¿Qué hace?
+
+Comprueba que Linux Mint puede resolver el nombre del primer sitio.
+
+Resultado esperado:
+
+```text
+192.168.0.35 sitio1.local
+```
+
+Comando 2:
+
+```bash
+getent hosts sitio2.local
+```
+
+¿Qué hace?
+
+Comprueba que Linux Mint puede resolver el nombre del segundo sitio.
+
+Resultado esperado:
+
+```text
+192.168.0.35 sitio2.local
+```
+
+## 14.8. Comprobar las medidas de seguridad de Apache
+
+**Dónde:** Ubuntu Server.
+
+Comando 1:
+
+```bash
+sudo grep -E '^(ServerTokens|ServerSignature|TraceEnable)' /etc/apache2/conf-available/security.conf
+```
+
+¿Qué hace?
+
+Comprueba los valores configurados para reducir la información del servidor y desactivar el método TRACE.
+
+Resultado esperado:
+
+```apache
+ServerTokens Prod
+ServerSignature Off
+TraceEnable Off
+```
+
+Comando 2:
+
+```bash
+grep -n 'Options -Indexes' /etc/apache2/sites-available/sitio1.conf /etc/apache2/sites-available/sitio2.conf
+```
+
+¿Qué hace?
+
+Comprueba que ambos VirtualHosts tienen configurada la directiva que desactiva los listados automáticos de directorios.
+
+Comprobación adicional desde Linux Mint:
+
+```bash
+curl -I http://sitio1.local
+```
+
+Debemos encontrar una respuesta similar a:
+
+```text
+HTTP/1.1 200 OK
+Server: Apache
+```
+
+La cabecera no debe mostrar el número de versión de Apache.
+
+## 14.9. Comprobar que la carpeta privada solicita autenticación
+
+**Dónde:** Linux Mint (terminal local).
+
+Comando:
+
+```bash
+curl -I http://sitio1.local/privado/
+```
+
+¿Qué hace?
+
+Intenta acceder a la carpeta privada sin proporcionar credenciales.
+
+Resultado esperado:
+
+```text
+HTTP/1.1 401 Unauthorized
+```
+
+Esto demuestra que Apache exige autenticación.
+
+Para comprobar el acceso con el usuario:
+
+```bash
+curl -u alumno -I http://sitio1.local/privado/
+```
+
+¿Qué hace?
+
+Solicita la contraseña del usuario `alumno` y comprueba el acceso autenticado.
+
+Resultado esperado:
+
+```text
+HTTP/1.1 200 OK
+```
+
+## 14.10. Comprobar que PHP funciona correctamente
+
+**Dónde:** navegador de Linux Mint.
+
+Abrimos:
+
+```text
+http://sitio1.local/fecha.php
+```
+
+¿Qué comprobamos?
+
+Que aparece la fecha y hora generadas por PHP en el servidor.
+
+La página debe mostrar el resultado del código PHP y no su código fuente.
+
+Comprobación adicional desde Ubuntu Server:
+
+```bash
+php -v
+```
+
+¿Qué hace?
+
+Muestra la versión de PHP instalada.
+
+## 14.11. Comprobar que JavaScript actualiza la hora
+
+**Dónde:** navegador de Linux Mint.
+
+Abrimos:
+
+```text
+http://sitio1.local/reloj.html
+```
+
+¿Qué comprobamos?
+
+Que aparece la fecha y hora del navegador y que se actualiza automáticamente cada segundo.
+
+Esto demuestra que JavaScript se está ejecutando correctamente en el navegador.
+
+## 14.12. Comprobar que los módulos necesarios están habilitados
+
+**Dónde:** Ubuntu Server.
+
+Comando:
+
+```bash
+sudo apache2ctl -M | grep -E 'php|rewrite|ssl'
+```
+
+¿Qué hace?
+
+Busca los módulos de PHP, reescritura de direcciones y SSL entre los módulos cargados por Apache.
+
+Resultados esperados:
+
+```text
+php_module (shared)
+rewrite_module (shared)
+ssl_module (shared)
+```
+
+## 14.13. Comprobar que HTTPS responde correctamente
+
+**Dónde:** Linux Mint (terminal local).
+
+Comando:
+
+```bash
+curl -k -I https://sitio1.local/
+```
+
+¿Qué hace?
+
+Realiza una petición HTTPS y muestra las cabeceras de respuesta.
+
+El parámetro `-k` permite realizar la prueba con nuestro certificado autofirmado sin verificar si es de confianza.
+
+Resultado esperado:
+
+```text
+HTTP/1.1 200 OK
+Server: Apache
+```
+
+## 14.14. Comprobar que la carpeta privada sigue protegida mediante HTTPS
+
+**Dónde:** Linux Mint (terminal local).
+
+Comando 1:
+
+```bash
+curl -k -I https://sitio1.local/privado/
+```
+
+¿Qué hace?
+
+Intenta acceder a la carpeta privada mediante HTTPS sin proporcionar credenciales.
+
+Resultado esperado:
+
+```text
+HTTP/1.1 401 Unauthorized
+```
+
+Comando 2:
+
+```bash
+curl -k -u alumno -I https://sitio1.local/privado/
+```
+
+¿Qué hace?
+
+Solicita la contraseña del usuario `alumno` y comprueba que puede acceder a la carpeta privada mediante HTTPS.
+
+Resultado esperado:
+
+```text
+HTTP/1.1 200 OK
+```
+
+También podemos comprobarlo desde el navegador:
+
+```text
+https://sitio1.local/privado/
+```
+
+Al introducir correctamente las credenciales de `alumno`, debe aparecer el contenido de la zona privada.
+
+---
+
+## 15. Tabla de comprobaciones rápidas para el examen
+
+| Qué queremos comprobar | Comando o prueba | Resultado esperado |
+|---|---|---|
+| Apache funciona | `sudo systemctl is-active apache2` | `active` |
+| Versión de Apache | `apache2 -v` | Información de versión |
+| Configuración correcta | `sudo apachectl configtest` | `Syntax OK` |
+| Primer VirtualHost | `curl -H "Host: sitio1.local" http://localhost` | Página sitio1 |
+| Segundo VirtualHost | `curl -H "Host: sitio2.local" http://localhost` | Página sitio2 |
+| Resolución DNS local | `getent hosts sitio1.local` | IP del servidor |
+| PHP | `http://sitio1.local/fecha.php` | Fecha del servidor |
+| JavaScript | `http://sitio1.local/reloj.html` | Hora actualizada |
+| Autenticación | `curl -I http://sitio1.local/privado/` | `401 Unauthorized` |
+| HTTPS | `curl -k -I https://sitio1.local/` | `200 OK` |
+| Privado mediante HTTPS | `curl -k -I https://sitio1.local/privado/` | `401 Unauthorized` |
+
+**Importante:** los resultados esperados son los que debemos obtener al repetir las pruebas. Si aparece algo diferente, debemos investigar antes de considerar la comprobación superada.
+
+
+
+
+
+# 15. CONCLUSIÓN
 
 En esta práctica hemos instalado y configurado Apache2 en Ubuntu Server y hemos aprendido a administrarlo desde Linux Mint.
 
