@@ -2174,7 +2174,7 @@ Al introducir correctamente las credenciales de `alumno`, debe aparecer el conte
 
 
 
-# 15. CONCLUSIÓN
+# 16. CONCLUSIÓN
 
 En esta práctica hemos instalado y configurado Apache2 en Ubuntu Server y hemos aprendido a administrarlo desde Linux Mint.
 
